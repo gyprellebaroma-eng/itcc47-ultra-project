@@ -3,7 +3,7 @@ from collections import deque
 
 from src.api import (
     LevelDefinition,
-    LevelSpecification, 
+    LevelSpecification,
     TerrainGeneratorContract,
     Position,
     CharacterDefinition,
@@ -12,19 +12,14 @@ from src.api import (
     GenerationFailure,
 )
 
-# Responsible sa pag create sa complete na level, kanang playable na level with start, exit, artifacts, enemies, etc.
+
 class LevelGenerator:
     def __init__(self, terrain_generator: TerrainGeneratorContract) -> None:
         # Keep the supplied terrain generator and use it later.
-        # Ang terrain_generator na object sa Terrain_Generator na file kay i pasa diri constractor dayon i recieve sa self.terrain_generator.
         self._terrain_generator = terrain_generator
 
     # ---------- graph helpers (Module 7) ----------
 
-
-    # Mag recieve og value when method is called
-    # position
-    # terrain 
     def _neighbors(self, position, terrain):
         """Floor cells next to this position (up, down, left, right)."""
         candidates = [
@@ -118,12 +113,11 @@ class LevelGenerator:
     def generate_level(self, specification: LevelSpecification, seed: int) -> LevelDefinition:
         rng = random.Random(seed)
 
-        # This accesses the terrain generator stored earlier and calls its generate_terrain() method.
         for attempt in range(specification.max_attempts):
             terrain = self._terrain_generator.generate_terrain(
                 specification.terrain_spec,
                 seed + attempt,
-            )   
+            )
 
             floors = self._floor_positions(terrain)
 

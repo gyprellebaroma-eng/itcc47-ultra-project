@@ -1,3 +1,14 @@
+"""Controller for the Adventure Explorer.
+
+Idea (Module 7 BFS + Module 8 "compare every choice, keep the best"):
+  1. Use BFS to try every possible sequence of actions.
+  2. Every BFS node is a "state" = (position, collected, defeated, patrol phases).
+     Marking a state as seen means we never solve the same state twice.
+  3. Every time the explorer can EXIT, we compute the points and keep the best.
+  4. Go back through the parents (like reconstruct_path) to get the plan.
+  5. The plan is saved, so the next turns just take the next action.
+"""
+
 from collections import deque
 
 from src.api import Position, WorldAction, WorldActionType
@@ -68,7 +79,7 @@ class AgentController:
         return tuple(new_phases)
     
     def _artifact_points(self, artifacts, collected):
-        total = 0
+        total = 1
         for artifact in artifacts:
             if artifact.artifact_id in collected:
                 total += artifact.value
