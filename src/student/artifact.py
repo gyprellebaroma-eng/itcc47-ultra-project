@@ -1,11 +1,9 @@
-"""Artifact data for the Adventure Explorer."""
-
 from src.api import ArtifactDefinition, Position
 
-class Artifact:
-    """An artifact has an ID, a position, and a nonnegative value."""
 
+class Artifact:
     def __init__(self, artifact_id: str, position: Position, value: int) -> None:
+        # ArtifactDefinition checks that the data is valid.
         definition = ArtifactDefinition(artifact_id, position, value)
         self._artifact_id = definition.artifact_id
         self._position = definition.position

@@ -18,7 +18,6 @@ class LevelGenerator:
         # Keep the supplied terrain generator and use it later.
         self._terrain_generator = terrain_generator
 
-    # ---------- graph helpers (Module 7) ----------
 
     def _neighbors(self, position, terrain):
         """Floor cells next to this position (up, down, left, right)."""

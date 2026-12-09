@@ -1,11 +1,9 @@
-"""Character identity for the Adventure Explorer."""
-
 from src.api import CharacterDefinition
 
+
 class Character:
-    """Expose a read-only agent_id."""
     def __init__(self, agent_id: str) -> None:
-        # Use the public API value to validate the identifier.
+        # CharacterDefinition checks that the id is valid.
         definition = CharacterDefinition(agent_id)
         self._agent_id = definition.agent_id
 

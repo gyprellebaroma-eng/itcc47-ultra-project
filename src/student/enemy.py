@@ -1,12 +1,9 @@
-"""Enemy data for the Adventure Explorer."""
-
 from src.api import EnemyDefinition, Position
 
 
 class Enemy:
-    """A static enemy with an encounter penalty."""
-
     def __init__(self, enemy_id: str, position: Position, encounter_penalty: int) -> None:
+        # EnemyDefinition checks that the data is valid.
         definition = EnemyDefinition(enemy_id, position, encounter_penalty)
         self._enemy_id = definition.enemy_id
         self._position = definition.position

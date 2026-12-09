@@ -1,18 +1,9 @@
-"""Controller for the Adventure Explorer.
-
-Idea (Module 7 BFS + Module 8 "compare every choice, keep the best"):
-  1. Use BFS to try every possible sequence of actions.
-  2. Every BFS node is a "state" = (position, collected, defeated, patrol phases).
-     Marking a state as seen means we never solve the same state twice.
-  3. Every time the explorer can EXIT, we compute the points and keep the best.
-  4. Go back through the parents (like reconstruct_path) to get the plan.
-  5. The plan is saved, so the next turns just take the next action.
-"""
-
 from collections import deque
 
 from src.api import Position, WorldAction, WorldActionType
 
+
+# (row change, column change, action)
 MOVES = [
     (-1, 0, WorldActionType.MOVE_NORTH),
     (1, 0, WorldActionType.MOVE_SOUTH),
@@ -23,12 +14,17 @@ MOVES = [
 
 class AgentController:
     def __init__(self) -> None:
-        self._plan = []                    
+        self._plan = []                   
         self._next_expected_turn = None    
 
+   
+    # Main function called by the workbench
+   
     def choose_action(self, state, agent_id: str) -> WorldAction:
         patrols = list(state.level.patrols)
 
+        # Use the saved plan only if the last action was accepted.
+        # Patrol worlds are planned again every turn.
         if not patrols and self._plan:
             if state.turn == self._next_expected_turn:
                 action = self._plan.pop(0)
@@ -38,6 +34,7 @@ class AgentController:
             self._plan.clear()
             self._next_expected_turn = None
 
+        # Make a new plan with BFS.
         self._plan = self._find_best_plan(state, patrols)
         action = self._plan.pop(0)
 
@@ -46,6 +43,9 @@ class AgentController:
 
         return action
 
+    
+    # Patrol helpers
+    
     def _starting_phases(self, state, patrols):
         """Current phase of every patrol (the observed value wins)."""
         observations = {}
@@ -77,9 +77,12 @@ class AgentController:
         for patrol, phase in zip(patrols, phases):
             new_phases.append((phase + 1) % len(patrol.positions))
         return tuple(new_phases)
+
+    
+    # Score helpers (total cost = actions + encounter cost)
     
     def _artifact_points(self, artifacts, collected):
-        total = 1
+        total = 0
         for artifact in artifacts:
             if artifact.artifact_id in collected:
                 total += artifact.value
@@ -106,11 +109,13 @@ class AgentController:
         )
         return max(0, points)
 
+    
+    # Limits
+    
     def _can_do_normal_action(self, state, elapsed):
         turn = state.turn + elapsed + 1
         if turn > state.max_turns:
             return False
-        
         if state.deadline_turn is not None and turn > state.deadline_turn:
             return False
         return True
@@ -118,11 +123,13 @@ class AgentController:
     def _can_exit(self, state, elapsed):
         if state.turn + elapsed + 1 > state.max_turns:
             return False
-        
         if state.deadline_turn is not None and state.turn + elapsed > state.deadline_turn:
             return False
         return True
 
+    
+    # BFS over states
+    
     def _find_best_plan(self, state, patrols):
         patrol_ids = set()
         for patrol in patrols:
@@ -130,15 +137,18 @@ class AgentController:
 
         artifacts = list(state.level.artifacts)
 
+        # Patrols cannot be engaged, so they are not static enemies.
         enemies = []
         for enemy in state.level.enemies:
             if enemy.enemy_id not in patrol_ids:
                 enemies.append(enemy)
 
+        # Static enemy ids by cell (they block that cell until defeated).
         enemy_ids_at = {}
         for enemy in enemies:
             enemy_ids_at.setdefault(enemy.position, []).append(enemy.enemy_id)
 
+        # Starting collected / defeated sets (only ids that exist in this world).
         collected = set()
         for artifact in artifacts:
             if artifact.artifact_id in state.collected_artifact_ids:
@@ -152,6 +162,7 @@ class AgentController:
         allowed = set(state.allowed_actions)
         exit_position = state.exit_position
 
+        # A state = (position, collected, defeated, patrol phases)
         start = (
             state.agent_position,
             frozenset(collected),
@@ -159,9 +170,9 @@ class AgentController:
             self._starting_phases(state, patrols),
         )
 
-        queue = deque([(start, 0)])   
+        queue = deque([(start, 0)])     
         seen = {start}
-        parents = {start: None}       
+        parents = {start: None}         
 
         best_state = None
         best_result = None
@@ -172,14 +183,22 @@ class AgentController:
 
             patrols_now = self._patrol_cells(patrols, phases)
 
+            # A patrol on our cell at the start of the action = collision.
             if position in patrols_now:
                 continue
 
-            if (position == exit_position and WorldActionType.EXIT in allowed and self._can_exit(state, elapsed)):
+            # Can we EXIT here? Then score this ending. 
+            if (
+                position == exit_position
+                and WorldActionType.EXIT in allowed
+                and self._can_exit(state, elapsed)
+            ):
                 actions = elapsed + 1
                 total_cost = actions + self._encounter_cost(enemies, defeated)
                 earned = self._points(state, artifacts, total_cost, collected)
 
+                # Higher points first, then lower cost, then fewer actions,
+                # then more artifact points.
                 result = (
                     earned,
                     -total_cost,
@@ -229,6 +248,9 @@ class AgentController:
         route.append(WorldAction(WorldActionType.EXIT))
         return route
 
+    
+    # All one-action choices from a state
+    
     def _next_steps(self, state, position, collected, defeated, artifacts,
                     enemies, enemy_ids_at, allowed, patrols_now, patrols_after):
         steps = []   # each item: (position, collected, defeated, action)
